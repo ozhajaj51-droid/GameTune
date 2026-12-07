@@ -119,46 +119,6 @@ if (-not $SourceOnly) {
     if ($LASTEXITCODE -ne 0) { throw 'build failed' }
 }
 
-# ---------- release + assets ----------
-$tag = "v$newVersionText"
-if (-not $SourceOnly) {
-    $release = Invoke-Api -Path "/repos/$repo/releases/tags/$tag" -Allow404
-    if (-not $release) {
-        Write-Host "יוצר Release $tag..."
-        $release = Invoke-Api -Method Post -Path "/repos/$repo/releases" -Body @{
-            tag_name         = $tag
-            target_commitish = 'main'
-            name             = "GameTune $newVersionText"
-            body             = $Notes
-            draft            = $false
-            prerelease       = $false
-        }
-    }
-
-    $assets = @(
-        @{ Path = (Join-Path $root 'dist\GameTune-payload.zip'); Name = 'GameTune-payload.zip'; Type = 'application/zip' }
-        @{ Path = (Join-Path $root 'dist\GameTune.exe'); Name = 'GameTune.exe'; Type = 'application/octet-stream' }
-    )
-    $currentAssets = @()
-    try { $currentAssets = @(Invoke-Api -Path "/repos/$repo/releases/$($release.id)/assets") } catch { }
-
-    foreach ($asset in $assets) {
-        if (-not (Test-Path -LiteralPath $asset.Path)) { throw "missing build output: $($asset.Path)" }
-        foreach ($old in ($currentAssets | Where-Object { $_.name -eq $asset.Name })) {
-            [void](Invoke-Api -Method Delete -Path "/repos/$repo/releases/assets/$($old.id)")
-        }
-        Write-Host ("מעלה {0} ({1:N0} KB)..." -f $asset.Name, ((Get-Item $asset.Path).Length / 1KB))
-        $uploadUrl = "https://uploads.github.com/repos/$repo/releases/$($release.id)/assets?name=$($asset.Name)"
-        try {
-            Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers $headers -InFile $asset.Path -ContentType $asset.Type -UseBasicParsing | Out-Null
-        } catch [System.Net.WebException] {
-            $detail = ''
-            try { $detail = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())).ReadToEnd() } catch { }
-            throw "upload failed for $($asset.Name): $detail"
-        }
-    }
-}
-
 # ---------- source push ----------
 $excludeDirs = @('dist', 'Backups', '.git', 'build\payload')
 $excludeFiles = @('state.json', 'paths.json', 'publish\token.txt', 'publish\config.json', 'build\Launcher.gen.cs', 'build\app.manifest', 'build\GameTune.ico')
@@ -201,6 +161,47 @@ if (-not $ReleaseOnly) {
     }
     Write-Host ("  {0} קבצים נדחפו (commit {1})" -f $files.Count, $commit.sha.Substring(0, 7))
 }
+
+# ---------- release + assets ----------
+$tag = "v$newVersionText"
+if (-not $SourceOnly) {
+    $release = Invoke-Api -Path "/repos/$repo/releases/tags/$tag" -Allow404
+    if (-not $release) {
+        Write-Host "יוצר Release $tag..."
+        $release = Invoke-Api -Method Post -Path "/repos/$repo/releases" -Body @{
+            tag_name         = $tag
+            target_commitish = 'main'
+            name             = "GameTune $newVersionText"
+            body             = $Notes
+            draft            = $false
+            prerelease       = $false
+        }
+    }
+
+    $assets = @(
+        @{ Path = (Join-Path $root 'dist\GameTune-payload.zip'); Name = 'GameTune-payload.zip'; Type = 'application/zip' }
+        @{ Path = (Join-Path $root 'dist\GameTune.exe'); Name = 'GameTune.exe'; Type = 'application/octet-stream' }
+    )
+    $currentAssets = @()
+    try { $currentAssets = @(Invoke-Api -Path "/repos/$repo/releases/$($release.id)/assets") } catch { }
+
+    foreach ($asset in $assets) {
+        if (-not (Test-Path -LiteralPath $asset.Path)) { throw "missing build output: $($asset.Path)" }
+        foreach ($old in ($currentAssets | Where-Object { $_.name -eq $asset.Name })) {
+            [void](Invoke-Api -Method Delete -Path "/repos/$repo/releases/assets/$($old.id)")
+        }
+        Write-Host ("מעלה {0} ({1:N0} KB)..." -f $asset.Name, ((Get-Item $asset.Path).Length / 1KB))
+        $uploadUrl = "https://uploads.github.com/repos/$repo/releases/$($release.id)/assets?name=$($asset.Name)"
+        try {
+            Invoke-RestMethod -Method Post -Uri $uploadUrl -Headers $headers -InFile $asset.Path -ContentType $asset.Type -UseBasicParsing | Out-Null
+        } catch [System.Net.WebException] {
+            $detail = ''
+            try { $detail = (New-Object IO.StreamReader($_.Exception.Response.GetResponseStream())).ReadToEnd() } catch { }
+            throw "upload failed for $($asset.Name): $detail"
+        }
+    }
+}
+
 
 Write-Host ''
 Write-Host 'PUBLISH OK'

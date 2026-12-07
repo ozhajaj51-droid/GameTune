@@ -1,4 +1,4 @@
-﻿# GameTune 2.0 — מרכז פרופילי ביצועים למשחקים
+﻿# GameTune 2.1 — מרכז פרופילי ביצועים למשחקים
 
 אפליקציית Windows מקומית (PowerShell + WPF) שמזהה את המשחקים המותקנים במחשב,
 סורקת את החומרה, ומחילה פרופיל טוויקים מותאם לכל משחק — עם גיבוי אוטומטי ושחזור בלחיצה.
@@ -22,6 +22,44 @@
 > אם Windows מציג אזהרת SmartScreen: "מידע נוסף" → "הפעל בכל זאת".
 > אפשר גם להריץ ידנית:
 > `powershell -NoProfile -STA -ExecutionPolicy Bypass -File .\GameTune.ps1`
+
+## התקנה כ־EXE (מומלץ)
+
+1. הורידו את `GameTune.exe` מעמוד ה־Releases:
+   <https://github.com/ozhajaj51-droid/GameTune/releases/latest>
+2. הפעילו אותו ואשרו את בקשת ה־UAC.
+
+הקובץ הוא משגר עצמאי (כ־1.2MB): בהפעלה הראשונה הוא מחלץ את האפליקציה ל־
+`%LOCALAPPDATA%\GameTune\app`, ושומר את הנתונים שלכם בנפרד ב־
+`%LOCALAPPDATA%\GameTune\data` (`state.json`, `paths.json`, `Backups`) — כך שעדכון לא מוחק אותם.
+
+## עדכון אוטומטי
+
+בכל הפעלה המשגר בודק את `version.json` שבתיקיית המאגר:
+
+* אם קיימת גרסה חדשה — מוצג חלון "מעדכן את GameTune", החבילה יורדת, קבצי האפליקציה
+  מוחלפים, והנתונים והגיבויים נשמרים.
+* אם אין אינטרנט או שהבדיקה נכשלת — האפליקציה נפתחת כרגיל בגרסה הקיימת.
+* `GameTune.exe --no-update` — הפעלה בלי בדיקת עדכון.
+* `GameTune.exe --check` — בדיקת גרסה בלבד (התוצאה נכתבת ל־`selftest.txt`).
+* לוג העדכון: `%LOCALAPPDATA%\GameTune\update.log`.
+
+## פרסום גרסה חדשה (למפתח)
+
+```powershell
+# העלאת גרסה (patch/minor/major) + build + Release + קוד מקור
+.\publish\Publish.ps1
+
+# רק קוד מקור / רק Release
+.\publish\Publish.ps1 -SourceOnly
+.\publish\Publish.ps1 -ReleaseOnly
+
+# גרסה מפורשת והערות Release
+.\publish\Publish.ps1 -Version 2.2.0 -Notes "מה חדש..."
+```
+
+הסקריפט דורש `publish\config.json` (`{"repo":"owner/name"}`) וטוקן GitHub עם הרשאת `repo`
+ב־`publish\token.txt` או במשתנה הסביבה `GITHUB_TOKEN`. שני הקבצים האלה לא נכללים במאגר.
 
 ---
 
@@ -92,8 +130,9 @@
 
 ```
 GameTune\
-├─ Run.bat                 מפעיל את האפליקציה
+├─ Run.bat                 מפעיל את האפליקציה (מצב פיתוח)
 ├─ GameTune.ps1            התוכנית הראשית (ממשק + מנוע)
+├─ version.json            הגרסה שממנה המשגר קורא (מתעדכן בפרסום)
 ├─ fonts\                  פונט Rubik (Regular / Medium / Bold)
 ├─ images\                 תמונות המשחקים (32 קבצי JPG, 460x215)
 ├─ lib\
@@ -105,6 +144,10 @@ GameTune\
 │  ├─ scan2.ps1            איסוף חומרה
 │  ├─ scan3.ps1            זיהוי משחקים + המלצות
 │  └─ xaml_a/b/c.txt       עיצוב הממשק (מפוצל לשלושה חלקים)
+├─ launcher\Launcher.cs    קוד המשגר (מעדכן את עצמו, מחלץ את החבילה)
+├─ build\Build.ps1         בונה את dist\GameTune.exe + חבילת העדכון
+├─ publish\Publish.ps1     מעלה קוד + Release לגיטהאב דרך ה־API
+├─ dist\                   תוצרי build (EXE + payload.zip)
 ├─ state.json              נוצר אוטומטית — מה הוחל
 ├─ paths.json              נוצר אוטומטית — נתיבי משחקים
 └─ Backups\                גיבויי רישום
