@@ -1,7 +1,7 @@
 {
-    "version":  "2.2.0",
+    "version":  "2.3.0",
     "repo":  "ozhajaj51-droid/GameTune",
-    "url":  "https://github.com/ozhajaj51-droid/GameTune/releases/download/v2.2.0/GameTune-payload.zip",
-    "exe":  "https://github.com/ozhajaj51-droid/GameTune/releases/download/v2.2.0/GameTune.exe",
-    "notes":  "32 tweaks (18 new input-latency tweaks: mouse accel, keyboard, USB/PCIe power, timer resolution, MMCSS, Nagle, Game DVR/FSE, HAGS, MPO, NIC, dynamic tick, C-states, core parking, HVCI). Input \u0026 Latency category first."
+    "url":  "https://github.com/ozhajaj51-droid/GameTune/releases/download/v2.3.0/GameTune-payload.zip",
+    "exe":  "https://github.com/ozhajaj51-droid/GameTune/releases/download/v2.3.0/GameTune.exe",
+    "notes":  "UI upgrade: toggle switches, tweak cards with search, risk badges, richer game cards + detail chips. 42 tweaks total (10 new: HPET, power boost, fast startup, Game Mode, Xbox services, WER, disk power, mouse hover, notifications, startup delay)."
 }
